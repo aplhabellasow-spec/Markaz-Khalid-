@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#064e3b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Markaz Khalid" />
+  <title>MARKAZ KHALID BUN EL WALID - Gestion Scolaire</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary: #064e3b;
+      --primary-light: #047857;
+      --gold: #d97706;
+      --gold-light: #fbbf24;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --sidebar-w: 250px;
+    }
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    /* LOGIN */
+    #login-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #064e3b 0%, #022c22 100%); padding: 20px;
+    }
+    .login-card {
+      background: var(--card); width: 100%; max-width: 420px; padding: 32px;
+      border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); border-top: 5px solid var(--gold);
+    }
+    .login-logo { text-align: center; margin-bottom: 20px; }
+    .login-logo i { font-size: 48px; color: var(--gold); }
+    .login-logo h1 { font-size: 18px; color: var(--primary); margin-top: 8px; font-weight: 800; }
+    .login-logo p { font-size: 13px; color: var(--muted); }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .form-control {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--card); color: var(--text); font-size: 14px;
+    }
+    .password-wrap { position: relative; }
+    .password-wrap button {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--muted); cursor: pointer;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 16px; border: none; border-radius: 8px; cursor: pointer;
+      font-weight: 600; font-size: 14px; transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-gold { background: var(--gold); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-block { width: 100%; }
+
+    /* LAYOUT */
+    #app-screen { display: flex; min-height: 100vh; }
+    aside {
+      width: var(--sidebar-w); background: var(--primary); color: #fff;
+      display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0;
+      z-index: 100; overflow-y: auto; transition: transform 0.3s ease;
+    }
+    .brand { padding: 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .brand i { font-size: 28px; color: var(--gold-light); }
+    .brand h2 { font-size: 14px; margin-top: 6px; letter-spacing: 0.5px; }
+    .nav-links { padding: 12px 0; flex: 1; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px; padding: 11px 20px;
+      color: #d1fae5; text-decoration: none; font-size: 14px; cursor: pointer;
+      border-left: 3px solid transparent;
+    }
+    .nav-item:hover, .nav-item.active {
+      background: rgba(255,255,255,0.1); color: #fff; border-left-color: var(--gold-light);
+    }
+    main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    header {
+      background: var(--card); padding: 14px 24px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50;
+    }
+    .menu-toggle { display: none; background: none; border: none; font-size: 20px; color: var(--text); cursor: pointer; }
+    .content { padding: 20px; flex: 1; }
+
+    /* CARDS & GRIDS */
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 20px; }
+    .stat-card {
+      background: var(--card); padding: 18px; border-radius: 12px;
+      border: 1px solid var(--border); border-left: 4px solid var(--primary);
+    }
+    .stat-card.gold { border-left-color: var(--gold); }
+    .stat-card span { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .stat-card h3 { font-size: 24px; margin-top: 6px; color: var(--text); }
+
+    .panel {
+      background: var(--card); border-radius: 12px; border: 1px solid var(--border);
+      padding: 20px; margin-bottom: 20px; overflow-x: auto;
+    }
+    .panel-header {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 16px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: rgba(6,78,59,0.06); font-weight: 700; white-space: nowrap; }
+    .badge { padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .badge-success { background: #d1fae5; color: #065f46; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      background: var(--card); width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+      border-radius: 12px; padding: 24px;
+    }
+    .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 900px) {
+      aside { transform: translateX(-100%); }
+      aside.open { transform: translateX(0); }
+      main { margin-left: 0; }
+      .menu-toggle { display: inline-block; }
+      .modal-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      aside, header, .no-print { display: none !important; }
+      main { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PAGE DE CONNEXION -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="login-logo">
+        <i class="fa-solid fa-mosque"></i>
+        <h1>MARKAZ KHALID BUN EL WALID</h1>
+        <p>Pour la mémorisation du Saint Coran<br>Samatran, Conakry, Guinée</p>
+      </div>
+      <form id="login-form">
+        <div class="form-group">
+          <label>Adresse e-mail</label>
+          <input type="email" id="login-email" class="form-control" required placeholder="admin@markaz.gn" />
+        </div>
+        <div class="form-group">
+          <label>Mot de passe</label>
+          <div class="password-wrap">
+            <input type="password" id="login-password" class="form-control" required placeholder="••••••••" />
+            <button type="button" onclick="togglePassword()"><i class="fa-solid fa-eye" id="eye-icon"></i></button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">
+          <i class="fa-solid fa-right-to-bracket"></i> Se connecter
+        </button>
+        <div style="text-align:center; margin-top:12px;">
+          <a href="#" onclick="resetPassword()" style="font-size:13px; color:var(--primary);">Mot de passe oublié ?</a>
+        </div>
+        <p id="login-error" style="color:var(--danger); font-size:13px; margin-top:10px; text-align:center;"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- APPLICATION PRINCIPALE -->
+  <div id="app-screen" class="hidden">
+    <aside id="sidebar">
+      <div class="brand">
+        <i class="fa-solid fa-book-quran"></i>
+        <h2>MARKAZ KHALID<br>BUN EL WALID</h2>
+      </div>
+      <nav class="nav-links" id="nav-menu">
+        <a class="nav-item active" data-page="dashboard"><i class="fa-solid fa-chart-line"></i> Tableau de bord</a>
+        <a class="nav-item" data-page="students"><i class="fa-solid fa-user-graduate"></i> Élèves</a>
+        <a class="nav-item" data-page="classes"><i class="fa-solid fa-chalkboard"></i> Classes & Groupes</a>
+        <a class="nav-item" data-page="attendance"><i class="fa-solid fa-calendar-check"></i> Présences</a>
+        <a class="nav-item" data-page="memorization"><i class="fa-solid fa-quran"></i> Mémorisation Coran</a>
+        <a class="nav-item" data-page="grades"><i class="fa-solid fa-award"></i> Notes & Bulletins</a>
+        <a class="nav-item" data-page="payments"><i class="fa-solid fa-money-bill-wave"></i> Paiements & Reçus</a>
+        <a class="nav-item" data-page="expenses"><i class="fa-solid fa-wallet"></i> Dépenses & Caisse</a>
+        <a class="nav-item" data-page="schedule"><i class="fa-solid fa-clock"></i> Emploi du temps</a>
+        <a class="nav-item" data-page="announcements"><i class="fa-solid fa-bullhorn"></i> Annonces</a>
+        <a class="nav-item" data-page="settings"><i class="fa-solid fa-gear"></i> Paramètres</a>
+        <a class="nav-item" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</a>
+      </nav>
+    </aside>
+
+    <main>
+      <header>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <strong id="page-title">Tableau de bord</strong>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button class="btn btn-outline" onclick="document.body.classList.toggle('dark')" title="Mode sombre">
+            <i class="fa-solid fa-moon"></i>
+          </button>
+          <span id="user-badge" class="badge badge-success">Utilisateur</span>
+        </div>
+      </header>
+
+      <div class="content" id="page-content">
+        <!-- Contenu injecté dynamiquement -->
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL GENERIQUE -->
+  <div id="modal-container" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="panel-header">
+        <h3 id="modal-title">Formulaire</h3>
+        <button class="btn btn-outline" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://sdcivnhtnwkrwalkxoxb.supabase.co';
+    const SUPABASE_ANON_KEY = 'Sb_publishable_BbQRgyelJPWSAnkHIDBiHQ_B397nl7s';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let currentUser = null;
+    let currentProfile = null;
+    let settings = { registration_fee: 15000, monthly_fee: 50000, school_name: 'MARKAZ KHALID BUN EL WALID' };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./service-worker.js').catch(console.error);
+    }
+
+    function togglePassword() {
+      const p = document.getElementById('login-password');
+      p.type = p.type === 'password' ? 'text' : 'password';
+    }
+
+    async function resetPassword() {
+      const email = document.getElementById('login-email').value;
+      if (!email) return alert('Veuillez saisir votre adresse e-mail d’abord.');
+      const { error } = await db.auth.resetPasswordForEmail(email);
+      if (error) alert(error.message);
+      else alert('Un e-mail de réinitialisation a été envoyé à ' + email);
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+      const errEl = document.getElementById('login-error');
+      errEl.textContent = 'Connexion en cours...';
+
+      const { data, error } = await db.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.textContent = 'Erreur : ' + error.message;
+        return;
+      }
+      errEl.textContent = '';
+      await initSession(data.user);
+    });
+
+    async function initSession(user) {
+      currentUser = user;
+      const { data: prof } = await db.from('profiles').select('*').eq('id', user.id).single();
+      currentProfile = prof || { full_name: user.email, role: 'admin' };
+      const { data: s } = await db.from('school_settings').select('*').eq('id', 1).single();
+      if (s) settings = s;
+
+      document.getElementById('user-badge').textContent = `${currentProfile.full_name} (${currentProfile.role})`;
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      loadPage('dashboard');
+    }
+
+    async function logout() {
+      await db.auth.signOut();
+      location.reload();
+    }
+
+    db.auth.getSession().then(({ data: { session } }) => {
+      if (session) initSession(session.user);
+    });
+
+    document.querySelectorAll('.nav-item[data-page]').forEach(el => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('sidebar').classList.remove('open');
+        loadPage(el.dataset.page);
+      });
+    });
+
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-container').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modal-container').classList.add('hidden');
+    }
+    function fmt(n) { return new Intl.NumberFormat('fr-FR').format(Number(n || 0)) + ' FG'; }
+
+    async function loadPage(page) {
+      const container = document.getElementById('page-content');
+      const title = document.getElementById('page-title');
+      container.innerHTML = '<p>Chargement des données...</p>';
+
+      if (page === 'dashboard') {
+        title.textContent = 'Tableau de bord';
+        const [{ data: students }, { data: classes }, { data: payments }, { data: expenses }, { data: att }] = await Promise.all([
+          db.from('students').select('*'),
+          db.from('classes').select('*'),
+          db.from('payments').select('*'),
+          db.from('expenses').select('*'),
+          db.from('attendance').select('*').eq('date', new Date().toISOString().split('T')[0])
+        ]);
+
+        const totalStudents = (students || []).length;
+        const boys = (students || []).filter(s => s.gender === 'Garçon').length;
+        const girls = (students || []).filter(s => s.gender === 'Fille').length;
+        const totalIn = (payments || []).reduce((a, b) => a + Number(b.amount_paid || 0), 0);
+        const totalOut = (expenses || []).reduce((a, b) => a + Number(b.amount || 0), 0);
+        const presentToday = (att || []).filter(a => a.status === 'Présent').length;
+        const absentToday = (att || []).filter(a => a.status === 'Absent').length;
+
+        container.innerHTML = `
+          <div class="grid">
+            <div class="stat-card"><span>Total Élèves</span><h3>${totalStudents}</h3></div>
+            <div class="stat-card"><span>Garçons / Filles</span><h3>${boys} / ${girls}</h3></div>
+            <div class="stat-card"><span>Classes</span><h3>${(classes || []).length}</h3></div>
+            <div class="stat-card"><span>Présents / Absents (Jour)</span><h3>${presentToday} / ${absentToday}</h3></div>
+            <div class="stat-card gold"><span>Total Recettes</span><h3>${fmt(totalIn)}</h3></div>
+            <div class="stat-card gold"><span>Total Dépenses</span><h3>${fmt(totalOut)}</h3></div>
+            <div class="stat-card gold"><span>Solde Caisse</span><h3>${fmt(totalIn - totalOut)}</h3></div>
+          </div>
+          <div class="panel">
+            <h3>Aperçu Financier</h3>
+            <canvas id="financeChart" height="90"></canvas>
+          </div>
+        `;
+        new Chart(document.getElementById('financeChart'), {
+          type: 'bar',
+          data: {
+            labels: ['Recettes Encaissées', 'Dépenses', 'Solde Caisse'],
+            datasets: [{ label: 'Montant (FG)', data: [totalIn, totalOut, totalIn - totalOut], backgroundColor: ['#064e3b', '#dc2626', '#d97706'] }]
+          }
+        });
+      }
+
+      else if (page === 'students') {
+        title.textContent = 'Gestion des Élèves';
+        const { data: students } = await db.from('students').select('*, classes(name)').order('created_at', { ascending: false });
+        container.innerHTML = `
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Liste des élèves (${(students || []).length})</h3>
+              <button class="btn btn-primary" onclick="showAddStudentModal()"><i class="fa-solid fa-plus"></i> Inscrire un élève</button>
+            </div>
+            <table>
+              <thead><tr><th>Matricule</th><th>Nom complet</th><th>Sexe</th><th>Classe</th><th>Téléphone</th><th>Statut</th></tr></thead>
+              <tbody>
+                ${(students || []).map(s => `
+                  <tr>
+                    <td><strong>${s.matricule}</strong></td>
+                    <td>${s.last_name} ${s.first_name}</td>
+                    <td>${s.gender || '-'}</td>
+                    <td>${s.classes ? s.classes.name : '-'}</td>
+                    <td>${s.father_phone || s.phone || '-'}</td>
+                    <td><span class="badge badge-success">${s.status}</span></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      else if (page === 'classes') {
+        title.textContent = 'Classes & Groupes';
+        const { data: classes } = await db.from('classes').select('*');
+        container.innerHTML = `
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Classes de l'établissement</h3>
+              <button class="btn btn-primary" onclick="showAddClassModal()"><i class="fa-solid fa-plus"></i> Nouvelle classe</button>
+            </div>
+            <table>
+              <thead><tr><th>Nom</th><th>Niveau</th><th>Effectif max</th></tr></thead>
+              <tbody>
+                ${(classes || []).map(c => `<tr><td>${c.name}</td><td>${c.level || '-'}</td><td>${c.max_students}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      else if (page === 'attendance') {
+        title.textContent = 'Présences & Absences';
+        const { data: students } = await db.from('students').select('*').eq('status', 'Actif');
+        container.innerHTML = `
+          <div class="panel">
+            <div class="panel-header"><h3>Pointage du jour (${new Date().toLocaleDateString('fr-FR')})</h3></div>
+            <table>
+              <thead><tr><th>Élève</th><th>Action rapide</th></tr></thead>
+              <tbody>
+                ${(students || []).map(s => `
+                  <tr>
+                    <td>${s.last_name} ${s.first_name} (${s.matricule})</td>
+                    <td>
+                      <button class="btn btn-primary" onclick="markAtt('${s.id}', 'Présent')">Présent</button>
+                      <button class="btn btn-danger" onclick="markAtt('${s.id}', 'Absent')">Absent</button>
+                      <button class="btn btn-gold" onclick="markAtt('${s.id}', 'Retard')">Retard</button>
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      else if (page === 'memorization') {
+        title.textContent = 'Mémorisation du Saint Coran';
+        const { data: recs } = await db.from('memorization_records').select('*, students(first_name, last_name)').order('evaluation_date', { ascending: false });
+        container.innerHTML = `
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Suivi de mémorisation</h3>
+              <button class="btn btn-primary" onclick="showAddMemoModal()"><i class="fa-solid fa-plus"></i> Enregistrer un progrès</button>
+            </div>
+            <table>
+              <thead><tr><th>Date</th><th>Élève</th><th>Sourate</th><th>Dernier verset</th><th>Note</th><th>Appréciation</th></tr></thead>
+              <tbody>
+                ${(recs || []).map(r => `
+                  <tr>
+                    <td>${r.evaluation_date}</td>
+                    <td>${r.students ? r.students.last_name + ' ' + r.students.first_name : '-'}</td>
+                    <td>${r.surah}</td>
+                    <td>${r.last_ayah || '-'}</td>
+                    <td>${r.grade || '-'}</td>
+                    <td>${r.appreciation || '-'}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      else if (page === 'grades') {
+        title.textContent = 'Notes & Bulletins';
+        const { data: grades } = await db.from('grades').select('*, students(first_name, last_name), subjects(name, coefficient)');
+        container.innerHTML = `
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Relevé des notes</h3>
+              <button class="btn btn-outline no-print" onclick="window.print()"><i class="fa-solid fa-print"></i> Imprimer</button>
+            </div>
+            <table>
+              <thead><tr><th>Élève</th><th>Matière</th><th>Période</th><th>Note / 20</th><th>Coeff</th></tr></thead>
+              <tbody>
+                ${(grades || []).map(g => `
+                  <tr>
+                    <td>${g.students ? g.students.last_name + ' ' + g.students.first_name : '-'}</td>
+                    <td>${g.subjects ? g.subjects.name : '-'}</td>
+                    <td>${g.period}</td>
+                    <td><strong>${g.score}</strong></td>
+                    <td>${g.subjects ? g.subjects.coefficient : 1}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      else if (page === 'payments') {
+        title.textContent = 'Paiements & Reçus';
+        const { data: payments } = await db.from('payments').select('*, students(first_name, last_name, matricule)').order('payment_date', { ascending: false });
+        container.innerHTML = `
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Historique des paiements (Inscription: ${fmt(settings.registration_fee)} | Mensualité: ${fmt(settings.monthly_fee)})</h3>
+              <button class="btn btn-gold" onclick="showAddPaymentModal()"><i class="fa-solid fa-plus"></i> Encaisser un paiement</button>
+            </div>
+            <table>
+              <thead><tr><th>N° Reçu</th><th>Date</th><th>Élève</th><th>Type</th><th>Payé</th><th>Reste</th><th>Statut</th></tr></thead>
+              <tbody>
+                ${(payments || []).map(p => `
+                  <tr>
+                    <td>${p.receipt_number}</td>
+                    <td>${p.payment_date}</td>
+                    <td>${p.students ? p.students.last_name + ' ' + p.students.first_name : '-'}</td>
+                    <td>${p.payment_type}</td>
+                    <td><strong>${fmt(p.amount_paid)}</strong></td>
+                    <td>${fmt(p.amount_remaining)}</td>
+                    <td><span class="badge badge-success">${p.status}</span></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      else if (page === 'expenses') {
+        title.textContent = 'Dépenses & Caisse';
+        const { data: expenses } = await db.from('expenses').select('*').order('expense_date', { ascending: false });
+        container.innerHTML = `
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Registre des dépenses</h3>
+              <button class="btn btn-danger" onclick="showAddExpenseModal()"><i class="fa-solid fa-plus"></i> Ajouter une dépense</button>
+            </div>
+            <table>
+              <thead><tr><th>Date</th><th>Catégorie</th><th>Motif</th><th>Montant</th><th>Responsable</th></tr></thead>
+              <tbody>
+                ${(expenses || []).map(e => `
+                  <tr>
+                    <td>${e.expense_date}</td>
+                    <td>${e.category}</td>
+                    <td>${e.description}</td>
+                    <td><strong>${fmt(e.amount)}</strong></td>
+                    <td>${e.responsible_person || '-'}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      else if (page === 'schedule') {
+        title.textContent = 'Emploi du temps';
+        const { data: sched } = await db.from('schedules').select('*');
+        container.innerHTML = `
+          <div class="panel">
+            <h3>Horaires des cours</h3>
+            <table>
+              <thead><tr><th>Jours</th><th>Période</th><th>Début</th><th>Fin</th></tr></thead>
+              <tbody>
+                ${(sched || []).map(s => `<tr><td>${s.day_of_week}</td><td>${s.period_label}</td><td>${s.start_time}</td><td>${s.end_time}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      else if (page === 'announcements') {
+        title.textContent = 'Annonces & Communication';
+        const { data: anns } = await db.from('announcements').select('*').order('created_at', { ascending: false });
+        container.innerHTML = `
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Annonces du Markaz</h3>
+              <button class="btn btn-primary" onclick="showAddAnnouncementModal()">Publier</button>
+            </div>
+            ${(anns || []).map(a => `<div style="padding:12px; border-bottom:1px solid var(--border);"><strong>${a.title}</strong><p style="margin-top:4px; color:var(--muted);">${a.content}</p></div>`).join('') || '<p>Aucune annonce.</p>'}
+          </div>
+        `;
+      }
+
+      else if (page === 'settings') {
+        title.textContent = 'Paramètres de l’établissement';
+        container.innerHTML = `
+          <div class="panel">
+            <form onsubmit="saveSettings(event)">
+              <div class="modal-grid">
+                <div class="form-group"><label>Nom du Markaz</label><input class="form-control" id="set-name" value="${settings.school_name || ''}" /></div>
+                <div class="form-group"><label>Année scolaire</label><input class="form-control" id="set-year" value="${settings.academic_year || ''}" /></div>
+                <div class="form-group"><label>Frais d'inscription (FG)</label><input type="number" class="form-control" id="set-reg" value="${settings.registration_fee}" /></div>
+                <div class="form-group"><label>Mensualité (FG)</label><input type="number" class="form-control" id="set-mon" value="${settings.monthly_fee}" /></div>
+              </div>
+              <button type="submit" class="btn btn-primary">Enregistrer les paramètres</button>
+            </form>
+          </div>
+        `;
+      }
+    }
+
+    async function showAddStudentModal() {
+      const { data: classes } = await db.from('classes').select('*');
+      openModal('Inscrire un nouvel élève', `
+        <form onsubmit="addStudent(event)">
+          <div class="modal-grid">
+            <div class="form-group"><label>Nom</label><input id="st-last" class="form-control" required /></div>
+            <div class="form-group"><label>Prénom</label><input id="st-first" class="form-control" required /></div>
+            <div class="form-group"><label>Sexe</label><select id="st-gender" class="form-control"><option>Garçon</option><option>Fille</option></select></div>
+            <div class="form-group"><label>Classe</label><select id="st-class" class="form-control">${(classes || []).map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div>
+            <div class="form-group"><label>Nom du père</label><input id="st-father" class="form-control" /></div>
+            <div class="form-group"><label>Tél. du père / tuteur</label><input id="st-phone" class="form-control" /></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Enregistrer l'élève</button>
+        </form>
+      `);
+    }
+
+    async function addStudent(e) {
+      e.preventDefault();
+      const matricule = 'MKW-' + Date.now().toString().slice(-5);
+      const { error } = await db.from('students').insert({
+        matricule,
+        last_name: document.getElementById('st-last').value,
+        first_name: document.getElementById('st-first').value,
+        gender: document.getElementById('st-gender').value,
+        class_id: document.getElementById('st-class').value || null,
+        father_name: document.getElementById('st-father').value,
+        father_phone: document.getElementById('st-phone').value
+      });
+      if (error) return alert(error.message);
+      closeModal(); loadPage('students');
+    }
+
+    function showAddClassModal() {
+      openModal('Créer une classe', `
+        <form onsubmit="addClass(event)">
+          <div class="form-group"><label>Nom de la classe</label><input id="cl-name" class="form-control" required /></div>
+          <div class="form-group"><label>Niveau</label><input id="cl-level" class="form-control" /></div>
+          <div class="form-group"><label>Effectif maximal</label><input type="number" id="cl-max" class="form-control" value="30" /></div>
+          <button type="submit" class="btn btn-primary btn-block">Créer</button>
+        </form>
+      `);
+    }
+    async function addClass(e) {
+      e.preventDefault();
+      await db.from('classes').insert({
+        name: document.getElementById('cl-name').value,
+        level: document.getElementById('cl-level').value,
+        max_students: Number(document.getElementById('cl-max').value)
+      });
+      closeModal(); loadPage('classes');
+    }
+
+    async function markAtt(studentId, status) {
+      const today = new Date().toISOString().split('T')[0];
+      const { error } = await db.from('attendance').upsert({ student_id: studentId, date: today, status, recorded_by: currentUser.id });
+      if (error) alert(error.message);
+      else alert('Présence enregistrée : ' + status);
+    }
+
+    async function showAddMemoModal() {
+      const { data: students } = await db.from('students').select('id, first_name, last_name');
+      openModal('Enregistrer un progrès coranique', `
+        <form onsubmit="addMemo(event)">
+          <div class="form-group"><label>Élève</label><select id="m-student" class="form-control">${(students || []).map(s => `<option value="${s.id}">${s.last_name} ${s.first_name}</option>`).join('')}</select></div>
+          <div class="form-group"><label>Sourate étudiée</label><input id="m-surah" class="form-control" required placeholder="Ex: Al-Baqarah" /></div>
+          <div class="form-group"><label>Dernier verset mémorisé</label><input type="number" id="m-ayah" class="form-control" /></div>
+          <div class="form-group"><label>Note / 20</label><input type="number" id="m-grade" class="form-control" /></div>
+          <div class="form-group"><label>Appréciation</label><input id="m-app" class="form-control" /></div>
+          <button type="submit" class="btn btn-primary btn-block">Enregistrer</button>
+        </form>
+      `);
+    }
+    async function addMemo(e) {
+      e.preventDefault();
+      await db.from('memorization_records').insert({
+        student_id: document.getElementById('m-student').value,
+        surah: document.getElementById('m-surah').value,
+        last_ayah: Number(document.getElementById('m-ayah').value || 0),
+        grade: Number(document.getElementById('m-grade').value || 0),
+        appreciation: document.getElementById('m-app').value,
+        teacher_id: currentUser.id
+      });
+      closeModal(); loadPage('memorization');
+    }
+
+    async function showAddPaymentModal() {
+      const { data: students } = await db.from('students').select('id, first_name, last_name, matricule');
+      openModal('Encaisser un paiement', `
+        <form onsubmit="addPayment(event)">
+          <div class="form-group"><label>Élève</label><select id="p-student" class="form-control">${(students || []).map(s => `<option value="${s.id}">${s.last_name} ${s.first_name} (${s.matricule})</option>`).join('')}</select></div>
+          <div class="form-group"><label>Type</label><select id="p-type" class="form-control"><option>Mensualité</option><option>Inscription</option><option>Autre</option></select></div>
+          <div class="form-group"><label>Montant payé (FG)</label><input type="number" id="p-amount" class="form-control" value="${settings.monthly_fee}" required /></div>
+          <div class="form-group"><label>Reste à payer (FG)</label><input type="number" id="p-rem" class="form-control" value="0" /></div>
+          <button type="submit" class="btn btn-gold btn-block">Valider le paiement</button>
+        </form>
+      `);
+    }
+    async function addPayment(e) {
+      e.preventDefault();
+      const rem = Number(document.getElementById('p-rem').value || 0);
+      await db.from('payments').insert({
+        receipt_number: 'REC-' + Date.now().toString().slice(-6),
+        student_id: document.getElementById('p-student').value,
+        payment_type: document.getElementById('p-type').value,
+        amount_paid: Number(document.getElementById('p-amount').value),
+        amount_remaining: rem,
+        status: rem > 0 ? 'Partiellement payé' : 'Payé',
+        collected_by: currentUser.id
+      });
+      closeModal(); loadPage('payments');
+    }
+
+    function showAddExpenseModal() {
+      openModal('Ajouter une dépense', `
+        <form onsubmit="addExpense(event)">
+          <div class="form-group"><label>Catégorie</label><select id="e-cat" class="form-control"><option>Fonctionnement</option><option>Fournitures</option><option>Salaires</option><option>Entretien</option><option>Transport</option><option>Autre</option></select></div>
+          <div class="form-group"><label>Motif</label><input id="e-desc" class="form-control" required /></div>
+          <div class="form-group"><label>Montant (FG)</label><input type="number" id="e-amount" class="form-control" required /></div>
+          <div class="form-group"><label>Responsable</label><input id="e-resp" class="form-control" /></div>
+          <button type="submit" class="btn btn-danger btn-block">Enregistrer la dépense</button>
+        </form>
+      `);
+    }
+    async function addExpense(e) {
+      e.preventDefault();
+      await db.from('expenses').insert({
+        category: document.getElementById('e-cat').value,
+        description: document.getElementById('e-desc').value,
+        amount: Number(document.getElementById('e-amount').value),
+        responsible_person: document.getElementById('e-resp').value
+      });
+      closeModal(); loadPage('expenses');
+    }
+
+    function showAddAnnouncementModal() {
+      openModal('Publier une annonce', `
+        <form onsubmit="addAnnouncement(event)">
+          <div class="form-group"><label>Titre</label><input id="a-title" class="form-control" required /></div>
+          <div class="form-group"><label>Message</label><textarea id="a-content" class="form-control" rows="4" required></textarea></div>
+          <button type="submit" class="btn btn-primary btn-block">Publier</button>
+        </form>
+      `);
+    }
+    async function addAnnouncement(e) {
+      e.preventDefault();
+      await db.from('announcements').insert({
+        title: document.getElementById('a-title').value,
+        content: document.getElementById('a-content').value,
+        created_by: currentUser.id
+      });
+      closeModal(); loadPage('announcements');
+    }
+
+    async function saveSettings(e) {
+      e.preventDefault();
+      const { error } = await db.from('school_settings').update({
+        school_name: document.getElementById('set-name').value,
+        academic_year: document.getElementById('set-year').value,
+        registration_fee: Number(document.getElementById('set-reg').value),
+        monthly_fee: Number(document.getElementById('set-mon').value)
+      }).eq('id', 1);
+      if (error) alert(error.message);
+      else alert('Paramètres mis à jour !');
+    }
+  </script>
+</body>
+</html>
