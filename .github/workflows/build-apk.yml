@@ -1,0 +1,88 @@
+name: Build APK Markaz Khalid
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
+      - name: Configure Bubblewrap JDK only
+        run: |
+          mkdir -p ~/.bubblewrap
+          cat << EOF > ~/.bubblewrap/config.json
+          {
+            "jdkPath": "${JAVA_HOME}",
+            "androidSdkPath": "/home/runner/.bubblewrap/android_sdk"
+          }
+          EOF
+          mkdir -p /home/runner/.bubblewrap/android_sdk/cmdline-tools
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+          unzip -q /tmp/cmdtools.zip -d /home/runner/.bubblewrap/android_sdk/cmdline-tools
+          mv /home/runner/.bubblewrap/android_sdk/cmdline-tools/cmdline-tools /home/runner/.bubblewrap/android_sdk/cmdline-tools/latest
+          yes | /home/runner/.bubblewrap/android_sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/home/runner/.bubblewrap/android_sdk "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: Generate Android TWA project and Build APK
+        run: |
+          python3 -m http.server 8080 --directory "$PWD" >/dev/null 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          sleep 2
+
+          mkdir -p twa
+          cd twa
+          cat << 'EOF' > twa-manifest.json
+          {
+            "packageId": "gn.markaz.khalid",
+            "host": "aplhabelasow-spec.github.io",
+            "name": "Markaz Khalid Bun El Walid",
+            "launcherName": "Markaz Khalid",
+            "display": "standalone",
+            "themeColor": "#064e3b",
+            "navigationColor": "#064e3b",
+            "backgroundColor": "#064e3b",
+            "enableNotifications": true,
+            "startUrl": "/Markaz-Khalid-/index.html",
+            "iconUrl": "http://127.0.0.1:8080/icon.png",
+            "maskableIconUrl": "http://127.0.0.1:8080/icon.png",
+            "splashScreenFadeOutDuration": 300,
+            "signingKey": {
+              "path": "./android.keystore",
+              "alias": "markazkey"
+            },
+            "appVersionName": "1.0.0",
+            "appVersionCode": 1,
+            "shortcuts": [],
+            "generatorApp": "bubblewrap-cli",
+            "webManifestUrl": "http://127.0.0.1:8080/manifest.json",
+            "fallbackType": "customtabs",
+            "features": {},
+            "alphaDependencies": {
+              "enabled": false
+            },
+            "enableSiteSettingsShortcut": true,
+            "isChromeOSOnly": false,
+            "isMetaQuest": false,
+            "minSdkVersion": 24
+          }
+          EOF
+          keytool -genkeypair -v -keystore android.keystore -alias markazkey -keyalg RSA -keysize 2048 -validity 10000 -storepass markaz123 -keypass markaz123 -dname "CN=Markaz Khalid, OU=Admin, O=Markaz, L=Conakry, ST=Conakry, C=GN"
+          yes | bubblewrap update --skipVersionUpgrade
+          yes | bubblewrap build --skipPwaValidation
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: markaz-khalid-apk
+          path: twa/app-release-signed.apk
